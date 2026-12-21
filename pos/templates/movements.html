@@ -1,0 +1,2 @@
+{% extends "base.html" %}{% block content %}<h1 class="h3">Stock movements</h1><div class="table-responsive"><table class="table"><tr><th>When</th><th>Product</th><th>Type</th><th>Change</th><th>Before</th><th>After</th><th>Reason</th><th>By</th></tr>
+{% for r in rows %}<tr><td>{{ r.created }}</td><td>{{ r.product }}</td><td>{{ r.kind }}</td><td>{{ r.change }}</td><td>{{ r.before }}</td><td>{{ r.after }}</td><td>{{ r.reason }}</td><td>{{ r.user.username }}</td></tr>{% endfor %}</table></div>{% endblock %}

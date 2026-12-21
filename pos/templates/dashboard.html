@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block content %}<h1 class="h3">Today</h1>
+<p class="fs-4">KES {{ total }} from {{ count }} sale{{ count|pluralize }}{% if perms.pos.view_profit %}. Gross profit KES {{ profit }}{% endif %}</p>
+<p>Cash KES {{ methods.cash }}, M-Pesa KES {{ methods.mpesa }}</p>{% include "chart.html" %}
+<h2 class="h5">Best sellers</h2><ul>{% for b in best %}<li>{{ b.name }}: {{ b.n }} bottles</li>{% empty %}<li>No sales yet.</li>{% endfor %}</ul>
+{% if stock %}<h2 class="h5">Stock</h2><p>{{ stock.bottles|default:0 }} bottles{% if perms.pos.view_profit %}, value KES {{ stock.value|default:0 }}{% endif %}</p>
+<ul>{% for m in moves %}<li>{{ m.product }}: {{ m.change }} ({{ m.kind }})</li>{% endfor %}</ul>{% endif %}
+{% if open_shifts %}<h2 class="h5">Open shifts</h2><ul>{% for s in open_shifts %}<li>{{ s.user.username }} since {{ s.opened }}</li>{% endfor %}</ul>{% endif %}
+<h2 class="h5">Recent sales</h2><ul>{% for s in recent %}<li><a href="{% url 'receipt' s.pk %}">{{ s.number }}</a>: KES {{ s.total }}, {{ s.status }}, {{ s.cashier.username }}</li>{% empty %}<li>No sales yet.</li>{% endfor %}</ul>
+<h2 class="h5">Low stock</h2><ul>{% for p in low %}<li>{{ p }}: {{ p.quantity }} left</li>{% empty %}<li>Nothing is running low.</li>{% endfor %}</ul>{% endblock %}

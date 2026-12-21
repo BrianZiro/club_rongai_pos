@@ -1,0 +1,3 @@
+{% extends "base.html" %}{% block content %}<h1 class="h3">Employees</h1><a class="btn btn-primary mb-3" href="{% url 'employee_add' %}">Add employee</a>
+<div class="table-responsive"><table class="table"><tr><th>Username</th><th>Name</th><th>Job title</th><th>Status</th><th></th></tr>
+{% for p in people %}<tr><td>{{ p.username }}</td><td>{{ p.get_full_name }}</td><td>{{ p.job_title }}</td><td>{{ p.is_active|yesno:"Active,Deactivated" }}</td><td class="text-nowrap"><a href="{% url 'employee_edit' p.pk %}">Edit</a>{% if perms.pos.view_audit_logs %} <a href="{% url 'audit' %}?q={{ p.username|urlencode }}">Activity</a>{% endif %}</td></tr>{% empty %}<tr><td colspan="5">No employees yet.</td></tr>{% endfor %}</table></div>{% endblock %}

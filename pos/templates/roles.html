@@ -1,0 +1,2 @@
+{% extends "base.html" %}{% block content %}<h1 class="h3">Roles</h1><p>{% for r in roles %}<a class="btn btn-outline-secondary btn-sm me-1 mb-1" href="{% url 'role_edit' r.pk %}">{{ r.name }}</a>{% endfor %}</p>
+<h2 class="h5">{% if role %}Edit {{ role.name }}{% else %}New role{% endif %}</h2><form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn btn-primary">Save role</button></form>{% endblock %}

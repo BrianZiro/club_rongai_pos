@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% load static %}{% block content %}<div class="row g-4 align-items-stretch">
+<div class="col-lg-6"><div class="rounded h-100" style="min-height:160px;background:#111 url('{% static "images/login.jpg" %}') center/cover"></div></div>
+<div class="col-lg-6 py-lg-5"><div class="mx-auto" style="max-width:22rem"><h1 class="h3">Sign in to Club Rongai</h1>
+{% if form.errors %}<div class="alert alert-danger">Sign-in failed. Check your details. After several wrong tries, wait 15 minutes.</div>{% endif %}
+<form method="post">{% csrf_token %}<label class="form-label w-100">Username<input class="form-control" name="username" required autofocus></label>
+<label class="form-label w-100">Password<input class="form-control" id="pw" type="password" name="password" required></label>
+<label class="d-block mb-3"><input type="checkbox" onclick="pw.type=this.checked?'text':'password'"> Show password</label><button class="btn btn-primary w-100">Sign in</button></form><a class="d-block mt-3" href="{% url 'password_reset' %}">Forgot password?</a></div></div></div>{% endblock %}

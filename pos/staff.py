@@ -1,0 +1,106 @@
+from django import forms
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required, permission_required
+from django.contrib.auth.models import Group, Permission
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
+from django.shortcuts import get_object_or_404, redirect, render
+from .models import AuditLog, User
+from .services import audit
+
+def grantable(actor):
+    """Nobody can hand out a permission they do not hold."""
+    qs = Permission.objects.filter(content_type__app_label="pos", codename__in=[
+        "view_product", "add_product", "change_product", "change_product_price", "manage_inventory", "view_profit",
+        "add_sale", "view_all_sales", "view_reports", "manage_payments", "manage_employees", "manage_roles", "view_audit_logs"])
+    return qs if actor.is_superuser else qs.filter(codename__in=[p[4:] for p in actor.get_all_permissions() if p.startswith("pos.")])
+
+def within(actor, perms):
+    return actor.is_superuser or set(perms) <= actor.get_all_permissions()
+
+def codes(perms):
+    return {f"pos.{p.codename}" if p.content_type.app_label == "pos" else str(p.pk) for p in perms}
+
+class EmployeeForm(forms.ModelForm):
+    password = forms.CharField(required=False, widget=forms.PasswordInput, label="Temporary password")
+
+    class Meta:
+        model = User
+        fields = ["first_name", "last_name", "username", "email", "phone", "employee_number", "job_title",
+                  "is_active", "groups", "user_permissions"]
+        widgets = {"groups": forms.CheckboxSelectMultiple, "user_permissions": forms.CheckboxSelectMultiple}
+        labels = {"groups": "Roles", "user_permissions": "Extra permissions"}
+
+    def __init__(self, *args, actor, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["user_permissions"].queryset = grantable(actor)
+        allowed = [g.pk for g in Group.objects.all() if within(actor, codes(g.permissions.all()))]
+        self.fields["groups"].queryset = Group.objects.filter(pk__in=allowed)
+        self.fields["password"].required = not self.instance.pk
+
+    def clean_password(self):
+        value = self.cleaned_data["password"]
+        if value:
+            validate_password(value, self.instance)
+        return value
+
+class RoleForm(forms.ModelForm):
+    class Meta:
+        model = Group
+        fields = ["name", "permissions"]
+        widgets = {"permissions": forms.CheckboxSelectMultiple}
+
+    def __init__(self, *args, actor, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["permissions"].queryset = grantable(actor)
+
+@login_required
+@permission_required("pos.manage_employees", raise_exception=True)
+def employees(request):
+    return render(request, "employees.html", {"people": User.objects.filter(is_superuser=False).order_by("username")})
+
+@login_required
+@permission_required("pos.manage_employees", raise_exception=True)
+def employee_form(request, pk=None):
+    person = get_object_or_404(User, pk=pk, is_superuser=False) if pk else None
+    if person and (person == request.user or not within(request.user, person.get_all_permissions())):
+        raise PermissionDenied
+    form = EmployeeForm(request.POST or None, instance=person, actor=request.user)
+    if form.is_valid():
+        with transaction.atomic():
+            user = form.save(commit=False)
+            if form.cleaned_data["password"]:
+                user.set_password(form.cleaned_data["password"])
+                user.must_change = True
+            user.save()
+            form.save_m2m()
+            roles = ", ".join(g.name for g in user.groups.all())
+            extra = ", ".join(p.codename for p in user.user_permissions.all())
+            audit(request.user, "employee", f"{user.username} {'updated' if pk else 'created'}: {', '.join(form.changed_data)}. Roles: {roles}. Extra: {extra}")
+        messages.success(request, "Employee saved.")
+        return redirect("employees")
+    return render(request, "form.html", {"form": form, "title": "Edit employee" if pk else "Add employee"})
+
+@login_required
+@permission_required("pos.manage_roles", raise_exception=True)
+def roles(request, pk=None):
+    role = get_object_or_404(Group, pk=pk) if pk else None
+    if role and not within(request.user, codes(role.permissions.all())):
+        raise PermissionDenied
+    form = RoleForm(request.POST or None, instance=role, actor=request.user)
+    if form.is_valid():
+        role = form.save()
+        audit(request.user, "role", f"{role.name}: {', '.join(p.codename for p in role.permissions.all())}")
+        messages.success(request, "Role saved.")
+        return redirect("roles")
+    return render(request, "roles.html", {"form": form, "roles": Group.objects.all(), "role": role})
+
+@login_required
+@permission_required("pos.view_audit_logs", raise_exception=True)
+def audit_log(request):
+    rows = AuditLog.objects.select_related("user").order_by("-pk")
+    if request.GET.get("q"):
+        q = request.GET["q"]
+        rows = rows.filter(detail__icontains=q) | rows.filter(action__icontains=q) | rows.filter(user__username__iexact=q)
+    return render(request, "audit.html", {"rows": rows[:300]})

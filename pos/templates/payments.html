@@ -1,0 +1,2 @@
+{% extends "base.html" %}{% block content %}<h1 class="h3">Sales and payments</h1><div class="table-responsive"><table class="table"><tr><th>Receipt</th><th>When</th><th>Cashier</th><th>Method</th><th>Amount</th><th>Status</th><th>M-Pesa code</th></tr>
+{% for s in rows %}<tr><td><a href="{% url 'receipt' s.pk %}">{{ s.number }}</a></td><td>{{ s.created }}</td><td>{{ s.cashier.username }}</td><td>{{ s.method }}</td><td>{{ s.total }}</td><td>{{ s.status }}</td><td>{{ s.mpesa_receipt|default:"" }}</td></tr>{% endfor %}</table></div>{% endblock %}

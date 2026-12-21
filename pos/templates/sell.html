@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block content %}<h1 class="h3">New sale</h1>
+<input class="form-control mb-3" placeholder="Search products" oninput="for(const r of document.querySelectorAll('[data-n]'))r.hidden=!r.dataset.n.includes(this.value.toLowerCase())">
+<form method="post" id="f">{% csrf_token %}<input type="hidden" name="token" value="{{ token }}">
+{% for p in products %}<label class="d-flex gap-2 border-bottom py-2" data-n="{{ p.name|lower }} {{ p.sku|default:''|lower }}"><span class="me-auto">{{ p }}<br><small>KES {{ p.selling_price }}, {{ p.quantity }} in stock</small></span>
+<input class="form-control" style="width:6rem" type="number" min="0" max="{{ p.quantity }}" name="qty_{{ p.pk }}" data-price="{{ p.selling_price }}" placeholder="0"></label>{% empty %}<p>No products in stock.</p>{% endfor %}
+<p class="fs-4 mt-3">Total: KES <span id="t">0.00</span></p><select class="form-select mb-2" name="method" onchange="const m=this.value=='mpesa';received.hidden=m;received.required=!m;phone.hidden=!m;phone.required=m"><option value="cash">Cash</option><option value="mpesa">M-Pesa</option></select>
+<input class="form-control mb-2" id="phone" name="phone" type="tel" placeholder="Customer phone, 07..." hidden><input class="form-control mb-2" id="received" name="received" type="number" step="0.01" min="0" placeholder="Cash received" required>
+<button class="btn btn-primary w-100">Complete sale</button></form>
+<script>document.getElementById("f").addEventListener("input",()=>{let c=0;for(const i of document.querySelectorAll("[data-price]"))c+=Math.round(i.dataset.price*100)*(+i.value||0);document.getElementById("t").textContent=(c/100).toFixed(2)})</script>{% endblock %}

@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block content %}<h1 class="h3">Products</h1>
+<form class="d-flex gap-2 mb-3"><input class="form-control" name="q" value="{{ q }}" placeholder="Search by name"><button class="btn btn-primary">Search</button>
+{% if perms.pos.add_product %}<a class="btn btn-primary text-nowrap" href="{% url 'product_add' %}">Add product</a>{% endif %}</form>
+<div class="table-responsive"><table class="table"><tr><th>Product</th><th>SKU</th><th>Category</th><th>Stock</th>{% if perms.pos.view_profit %}<th>Buying</th><th>Profit</th>{% endif %}<th>Selling</th><th>Status</th><th></th></tr>
+{% for p in products %}<tr><td>{{ p }}</td><td>{{ p.sku|default:"" }}</td><td>{{ p.category }}</td><td>{{ p.quantity }}</td>{% if perms.pos.view_profit %}<td>{{ p.buying_price }}</td><td>{{ p.profit }}</td>{% endif %}<td>{{ p.selling_price }}</td><td>{{ p.active|yesno:"Active,Inactive" }}</td>
+<td class="text-nowrap">{% if perms.pos.change_product %}<a href="{% url 'product_edit' p.pk %}">Edit</a>{% endif %} {% if perms.pos.manage_inventory %}<a href="{% url 'stock' p.pk %}">Stock</a>{% endif %}</td></tr>{% endfor %}</table></div>{% endblock %}

@@ -1,0 +1,3 @@
+{{ chart|json_script:"data" }}<div class="card p-3 mb-3" style="height:240px"><canvas id="c" aria-label="Sales by day" role="img"></canvas></div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>{const d=JSON.parse(document.getElementById("data").textContent);window.Chart&&new Chart(document.getElementById("c"),{type:"bar",options:{maintainAspectRatio:false},data:{labels:d.labels,datasets:[{label:"Sales (KES)",data:d.values,backgroundColor:"#245C43"}]}})}</script>

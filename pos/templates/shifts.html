@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block content %}<h1 class="h3">Shifts</h1>
+{% if perms.pos.add_sale %}<form method="post" class="d-flex gap-2 mb-3">{% csrf_token %}<input class="form-control" name="amount" type="number" step="0.01" min="0" required placeholder="{% if mine %}Cash counted{% else %}Opening cash{% endif %}">
+<button class="btn btn-primary text-nowrap" name="action" value="{% if mine %}close{% else %}open{% endif %}">{% if mine %}Close shift{% else %}Open shift{% endif %}</button></form>{% endif %}
+<div class="table-responsive"><table class="table"><tr><th>Cashier</th><th>Opened</th><th>Closed</th><th>Opening</th><th>Cash sales</th><th>M-Pesa</th><th>Expected</th><th>Counted</th><th>Difference</th></tr>
+{% for s in shifts %}<tr><td>{{ s.user.username }}</td><td>{{ s.opened }}</td><td>{{ s.closed|default:"Open" }}</td><td>{{ s.opening }}</td><td>{{ s.cash }}</td><td>{{ s.mpesa }}</td><td>{{ s.expected }}</td><td>{{ s.counted|default_if_none:"" }}</td><td>{{ s.difference|default_if_none:"" }}</td></tr>{% endfor %}</table></div>{% endblock %}
