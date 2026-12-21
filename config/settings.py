@@ -10,7 +10,7 @@ from dotenv import load_dotenv
 
 # base.py is located inside config/settings/.
 # parents[2] correctly resolves to the project root.
-BASE_DIR = Path(__file__).resolve().parents[2]
+BASE_DIR = Path(__file__).resolve().parent.parent
 
 # Load environment variables from the project root.
 load_dotenv(BASE_DIR / ".env")
