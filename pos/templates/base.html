@@ -7,10 +7,11 @@
 .btn-primary{--bs-btn-bg:#245C43;--bs-btn-border-color:#245C43;--bs-btn-hover-bg:#1b4632;--bs-btn-hover-border-color:#1b4632;--bs-btn-active-bg:#1b4632}
 .side{background:var(--bs-body-bg);border-right:1px solid var(--bs-border-color)}.nav-link{display:flex;gap:.6rem;align-items:center;color:inherit;min-height:44px}.nav-link:hover{color:#3d9970}.lucide{width:18px;height:18px}
 .card{border-color:var(--bs-border-color);box-shadow:0 1px 2px #0001}
-@media(min-width:992px){.side{width:230px;height:100vh;position:sticky;top:0}.mini .side{width:64px}.mini .side span{display:none}}`n@media(max-width:991.98px){.side{--bs-offcanvas-width:min(82vw,290px)}main.container-fluid{padding:.75rem!important}.table-responsive{font-size:.875rem}.card{border-radius:.8rem}}
+@media(min-width:992px){.side{width:230px;height:100vh;position:sticky;top:0}.mini .side{width:64px}.mini .side span{display:none}}
+@media(max-width:991.98px){.side{--bs-offcanvas-width:min(82vw,290px)}main.container-fluid{padding:.75rem!important}.table-responsive{font-size:.875rem}.card{border-radius:.8rem}}
 main form p input:not([type=checkbox]),main form p select,main form p textarea{display:block;width:100%;min-height:42px;padding:.4rem .7rem;border:1px solid var(--bs-border-color);border-radius:.375rem;background:var(--bs-body-bg);color:var(--bs-body-color)}
 @media print{.side,header,.btn,#install,form{display:none!important}}</style></head><body>
-<div class="d-lg-flex">{% if user.is_authenticated %}<aside class="side offcanvas-lg offcanvas-start p-2" id="menu" tabindex="-1">
+<div class="d-lg-flex">{% if user.is_authenticated %}<aside class="side offcanvas-lg offcanvas-start p-2" id="menu" tabindex="-1" aria-label="Main navigation">
 <div class="d-flex align-items-center"><strong class="px-3 py-2 me-auto"><span>Club Rongai</span></strong><button class="btn d-lg-none" type="button" data-bs-dismiss="offcanvas" aria-label="Close menu"><i data-lucide="x"></i></button></div><nav class="nav flex-column w-100">
 <a class="nav-link" href="{% url 'dashboard' %}"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></a>
 {% if perms.pos.add_sale %}<a class="nav-link" href="{% url 'sell' %}"><i data-lucide="shopping-cart"></i><span>POS</span></a>{% endif %}
@@ -21,7 +22,7 @@ main form p input:not([type=checkbox]),main form p select,main form p textarea{d
 <a class="nav-link" href="{% url 'shifts' %}"><i data-lucide="clock"></i><span>Shifts</span></a>
 {% if perms.pos.view_reports %}<a class="nav-link" href="{% url 'reports' %}"><i data-lucide="bar-chart-3"></i><span>Reports</span></a>{% endif %}
 {% if perms.pos.manage_settings %}<a class="nav-link" href="{% url 'settings' %}"><i data-lucide="settings"></i><span>Settings</span></a>{% endif %}
-<a class="nav-link" href="{% url 'password_change' %}"><i data-lucide="key-round"></i><span>Change password</span></a>
+
 {% if perms.pos.manage_employees %}<a class="nav-link" href="{% url 'employees' %}"><i data-lucide="users"></i><span>Employees</span></a>{% endif %}
 {% if perms.pos.manage_roles %}<a class="nav-link" href="{% url 'roles' %}"><i data-lucide="shield"></i><span>Roles</span></a>{% endif %}
 {% if perms.pos.view_audit_logs %}<a class="nav-link" href="{% url 'audit' %}"><i data-lucide="scroll-text"></i><span>Audit log</span></a>{% endif %}
