@@ -3,6 +3,9 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.contrib.auth.models import Group, Permission
 from django.contrib.auth.password_validation import validate_password
+from django.conf import settings
+from django.core.mail import send_mail
+import secrets, string
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
@@ -23,7 +26,6 @@ def codes(perms):
     return {f"pos.{p.codename}" if p.content_type.app_label == "pos" else str(p.pk) for p in perms}
 
 class EmployeeForm(forms.ModelForm):
-    password = forms.CharField(required=False, widget=forms.PasswordInput, label="Temporary password")
 
     class Meta:
         model = User
@@ -39,13 +41,7 @@ class EmployeeForm(forms.ModelForm):
         self.fields["channel"].required = False
         allowed = [g.pk for g in Group.objects.all() if within(actor, codes(g.permissions.all()))]
         self.fields["groups"].queryset = Group.objects.filter(pk__in=allowed)
-        self.fields["password"].required = not self.instance.pk
-
-    def clean_password(self):
-        value = self.cleaned_data["password"]
-        if value:
-            validate_password(value, self.instance)
-        return value
+        self.fields["user_permissions"].help_text = "Select individual system actions. Role permissions are managed in Roles."
 
     def clean(self):
         data = super().clean()
@@ -82,11 +78,17 @@ def employee_form(request, pk=None):
     if form.is_valid():
         with transaction.atomic():
             user = form.save(commit=False)
-            if form.cleaned_data["password"]:
-                user.set_password(form.cleaned_data["password"])
+            temporary = "".join(secrets.choice(string.ascii_letters + string.digits + "!@#%") for _ in range(18)) if not pk else None
+            if temporary:
+                user.set_password(temporary)
                 user.must_change = True
             user.save()
             form.save_m2m()
+            if temporary:
+                if not user.email:
+                    form.add_error("email", "An email address is required to send login details.")
+                    raise PermissionDenied
+                send_mail("Your Club Rongai POS account", f"Hello {user.get_full_name() or user.username},\n\nYour account is ready. Username: {user.username}\nTemporary password: {temporary}\nSign in and change your password when prompted.", settings.DEFAULT_FROM_EMAIL, [user.email], fail_silently=False)
             if user.channel_id:
                 audit(request.user, "channel_assignment", f"{user.username}: {user.channel}")
             roles = ", ".join(g.name for g in user.groups.all())
@@ -94,7 +96,7 @@ def employee_form(request, pk=None):
             audit(request.user, "employee", f"{user.username} {'updated' if pk else 'created'}: {', '.join(form.changed_data)}. Roles: {roles}. Extra: {extra}")
         messages.success(request, "Employee saved.")
         return redirect("employees")
-    return render(request, "form.html", {"form": form, "title": "Edit employee" if pk else "Add employee"})
+    return render(request, "form.html", {"form": form, "title": "Edit employee" if pk else "Add employee", "submit_label": "Update employee" if pk else "Add employee"})
 
 @login_required
 @permission_required("pos.manage_roles", raise_exception=True)
