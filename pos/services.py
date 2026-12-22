@@ -14,7 +14,7 @@ def resolve_channel(user, submitted=None):
         except (TypeError, ValueError, PaymentChannel.DoesNotExist):
             raise ValidationError("Select an active payment channel.")
         return channel
-    raise ValidationError("No active M-Pesa channel is assigned to your account. Ask a manager.")
+    raise ValidationError("No active payment channel is assigned to your account. Ask a manager.")
 
 @transaction.atomic
 def record_result(sale_id, payment_id, status, receipt=None, reason="", checkout=None):

@@ -32,9 +32,10 @@ class StockForm(forms.Form):
     reason = forms.CharField(max_length=200)
 
 class PaymentChannelForm(forms.ModelForm):
+    EQUITY_BUSINESS_NUMBER = "247247"
     class Meta:
         model = PaymentChannel
-        fields = ["name", "kind", "destination", "active", "description", "integration"]
+        fields = ["name", "kind", "provider", "destination", "account_number", "active", "description", "integration"]
         widgets = {"description": forms.Textarea(attrs={"rows": 2})}
 
     def clean_integration(self):
@@ -42,3 +43,15 @@ class PaymentChannelForm(forms.ModelForm):
         if not re.fullmatch(r"[a-z][a-z0-9_]{0,39}", value):
             raise forms.ValidationError("Use a simple profile key such as default or rongai_till.")
         return value
+
+    def clean(self):
+        data = super().clean()
+        if data.get("provider") == "equity":
+            data["kind"] = "paybill"
+            data["destination"] = self.EQUITY_BUSINESS_NUMBER
+            data["integration"] = "manual"
+            if not data.get("account_number"):
+                self.add_error("account_number", "Enter the Equity account number.")
+        elif data.get("provider") == "safaricom" and data.get("kind") not in ("till", "paybill"):
+            self.add_error("kind", "Safaricom channels must be a Till or PayBill.")
+        return data

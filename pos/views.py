@@ -113,7 +113,7 @@ def sell(request):
             phone, received, channel = "", Decimal(0), None
             if method == "mpesa":
                 channel = resolve_channel(request.user, request.POST.get("channel"))
-                if channel.kind == "bank":
+                if channel.provider != "safaricom" or channel.kind == "bank":
                     method = "bank"
                 else:
                     phone = mpesa.clean_phone(request.POST.get("phone", ""))
@@ -155,12 +155,18 @@ def channel_context(user):
 
 def start_push(request, sale, channel):
     pay = Payment.objects.create(sale=sale, user=request.user, channel=channel, channel_name=channel.name, kind=channel.kind,
-                                 destination=channel.destination, phone=sale.phone, amount=sale.total)
+                                 provider=channel.provider, destination=channel.destination,
+                                 business_number=channel.destination if channel.provider == "equity" else "",
+                                 account_number=channel.account_number, integration=channel.integration,
+                                 phone=sale.phone, amount=sale.total)
     audit(request.user, "payment_initiated", f"{sale.number}: {channel.name} ({channel.kind}) {channel.destination}, KES {sale.total}")
     if channel.kind == "bank":
         Payment.objects.filter(pk=pay.pk).update(status="pending")
         return
     try:
+        if channel.provider != "safaricom":
+            Payment.objects.filter(pk=pay.pk).update(status="pending")
+            return
         data = mpesa.stk_push(sale, channel)
         if data.get("ResponseCode") != "0":
             record_result(sale.pk, pay.pk, "failed", reason=data.get("ResponseDescription", "Rejected by M-Pesa"))
@@ -298,6 +304,8 @@ def bank_confirm(request, pk):
     if not pay or not ref or Payment.objects.filter(receipt=ref).exists():
         messages.error(request, "Enter a bank reference that has not been used before.")
     else:
+        pay.confirmed_by = request.user
+        pay.save(update_fields=["confirmed_by"])
         record_result(sale.pk, pay.pk, "successful", ref, f"Confirmed by {request.user.username}")
         audit(request.user, "bank_confirm", f"{sale.number} {ref}")
     return redirect("receipt", pk)

@@ -19,13 +19,18 @@ class User(AbstractUser):
 
 class PaymentChannel(models.Model):
     KINDS = [("till", "Till"), ("paybill", "PayBill"), ("bank", "Bank")]
+    PROVIDERS = [("safaricom", "Safaricom"), ("equity", "Equity Bank"), ("bank", "Bank")]
     name = models.CharField(max_length=100, unique=True)
     kind = models.CharField(max_length=10, choices=KINDS)
+    provider = models.CharField(max_length=20, choices=PROVIDERS, default="safaricom")
     destination = models.CharField(max_length=40)
+    account_number = models.CharField(max_length=40, blank=True)
     active = models.BooleanField(default=True)
     description = models.CharField(max_length=200, blank=True)
     # Server-side integration profile key; credentials remain in environment variables.
     integration = models.CharField(max_length=40, default="default")
+    created = models.DateTimeField(auto_now_add=True)
+    modified = models.DateTimeField(auto_now=True)
 
     class Meta:
         permissions = [("manage_channels", "Can manage payment channels")]
@@ -41,7 +46,11 @@ class Payment(models.Model):
     channel = models.ForeignKey(PaymentChannel, null=True, on_delete=models.PROTECT)
     channel_name = models.CharField(max_length=100)
     kind = models.CharField(max_length=10)
+    provider = models.CharField(max_length=20, default="safaricom")
     destination = models.CharField(max_length=40)
+    business_number = models.CharField(max_length=40, blank=True)
+    account_number = models.CharField(max_length=40, blank=True)
+    integration = models.CharField(max_length=40, blank=True)
     phone = models.CharField(max_length=12, blank=True)
     amount = models.DecimalField(**money)
     checkout_id = models.CharField(max_length=80, null=True, blank=True, unique=True)
@@ -51,6 +60,7 @@ class Payment(models.Model):
     reason = models.CharField(max_length=200, blank=True)
     created = models.DateTimeField(auto_now_add=True)
     callback_at = models.DateTimeField(null=True, blank=True)
+    confirmed_by = models.ForeignKey("User", null=True, blank=True, on_delete=models.PROTECT, related_name="confirmed_payments")
 
     class Meta:
         ordering = ["-pk"]
