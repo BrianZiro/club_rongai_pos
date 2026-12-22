@@ -1,9 +1,15 @@
-{% extends "base.html" %}{% block content %}<h1 class="h3">Today</h1>
-<p class="fs-4">KES {{ total }} from {{ count }} sale{{ count|pluralize }}{% if perms.pos.view_profit %}. Gross profit KES {{ profit }}{% endif %}</p>
-<p>Cash KES {{ methods.cash }}, M-Pesa KES {{ methods.mpesa }}</p>{% include "chart.html" %}
-<h2 class="h5">Best sellers</h2><ul>{% for b in best %}<li>{{ b.name }}: {{ b.n }} bottles</li>{% empty %}<li>No sales yet.</li>{% endfor %}</ul>
-{% if stock %}<h2 class="h5">Stock</h2><p>{{ stock.bottles|default:0 }} bottles{% if perms.pos.view_profit %}, value KES {{ stock.value|default:0 }}{% endif %}</p>
-<ul>{% for m in moves %}<li>{{ m.product }}: {{ m.change }} ({{ m.kind }})</li>{% endfor %}</ul>{% endif %}
-{% if open_shifts %}<h2 class="h5">Open shifts</h2><ul>{% for s in open_shifts %}<li>{{ s.user.username }} since {{ s.opened }}</li>{% endfor %}</ul>{% endif %}
-<h2 class="h5">Recent sales</h2><ul>{% for s in recent %}<li><a href="{% url 'receipt' s.pk %}">{{ s.number }}</a>: KES {{ s.total }}, {{ s.status }}, {{ s.cashier.username }}</li>{% empty %}<li>No sales yet.</li>{% endfor %}</ul>
-<h2 class="h5">Low stock</h2><ul>{% for p in low %}<li>{{ p }}: {{ p.quantity }} left</li>{% empty %}<li>Nothing is running low.</li>{% endfor %}</ul>{% endblock %}
+{% extends "base.html" %}{% block content %}
+<style>.kpi{display:block;text-decoration:none;color:inherit;transition:transform .15s,box-shadow .15s}.kpi:hover{transform:translateY(-2px);box-shadow:0 6px 16px #0002}.kpi small{color:var(--bs-secondary-color)}.kpi strong{display:block;font-size:1.25rem;white-space:nowrap}</style>
+<div class="d-flex flex-wrap gap-2 align-items-center mb-3"><h1 class="h3 me-auto mb-0">Dashboard</h1>
+<div class="btn-group">{% for r in ranges %}<a class="btn btn-sm {% if r == days %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="?days={{ r }}">{{ r }} days</a>{% endfor %}</div></div>
+<div class="row g-3 mb-3">
+<div class="col-6 col-xl-2"><a class="card p-3 kpi" href="{% url 'sales' %}"><small>Sales today</small><strong>KES {{ today_total|floatformat:"0g" }}</strong><small>{{ today_count }} transaction{{ today_count|pluralize }}</small></a></div>
+<div class="col-6 col-xl-2"><a class="card p-3 kpi" href="{% url 'sales' %}"><small>Total sales</small><strong>KES {{ all_total|floatformat:"0g" }}</strong><small>{{ all_count }} sale{{ all_count|pluralize }} so far</small></a></div>
+<div class="col-6 col-xl-2"><div class="card p-3 kpi"><small>Last {{ days }} days</small><strong>KES {{ period_total|floatformat:"0g" }}</strong><small>{{ period_count }} sale{{ period_count|pluralize }}</small></div></div>
+<div class="col-6 col-xl-2"><div class="card p-3 kpi"><small>Average sale</small><strong>KES {{ avg|floatformat:"0g" }}</strong><small>over {{ days }} days</small></div></div>
+{% if profit %}<div class="col-6 col-xl-2"><div class="card p-3 kpi"><small>Gross profit today</small><strong>KES {{ today_profit|floatformat:"0g" }}</strong><small>sales minus buying cost</small></div></div>{% endif %}
+<div class="col-6 col-xl-2"><a class="card p-3 kpi" href="{% url 'payments' %}?status=pending"><small>Payments waiting</small><strong>{{ pending }}</strong><small>M-Pesa or bank</small></a></div></div>
+{% include "charts.html" %}
+<div class="row g-3"><div class="col-12 col-lg-6"><div class="card p-3"><h2 class="h6">Recent sales</h2><ul class="list-unstyled mb-0">{% for s in recent %}<li class="d-flex justify-content-between border-bottom py-1"><a href="{% url 'receipt' s.pk %}">{{ s.number }}</a><span>{{ s.cashier.username }}</span><span>{{ s.status }}</span><strong>KES {{ s.total }}</strong></li>{% empty %}<li>No sales yet.</li>{% endfor %}</ul></div></div>
+{% if low is not None %}<div class="col-12 col-md-6 col-lg-3"><div class="card p-3"><h2 class="h6">Low stock</h2><ul class="list-unstyled mb-0">{% for p in low %}<li class="d-flex justify-content-between border-bottom py-1"><span>{{ p }}</span><strong class="{% if p.quantity == 0 %}text-danger{% endif %}">{{ p.quantity }}</strong></li>{% empty %}<li>Nothing is running low.</li>{% endfor %}</ul></div></div>{% endif %}
+{% if open_shifts is not None %}<div class="col-12 col-md-6 col-lg-3"><div class="card p-3"><h2 class="h6">Open shifts</h2><ul class="list-unstyled mb-0">{% for s in open_shifts %}<li class="border-bottom py-1">{{ s.user.username }}<br><small class="text-secondary">since {{ s.opened|date:"D H:i" }}, expected cash KES {{ s.expected }}</small></li>{% empty %}<li>No shift is open.</li>{% endfor %}</ul></div></div>{% endif %}</div>{% endblock %}

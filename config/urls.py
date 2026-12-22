@@ -1,13 +1,16 @@
-from django.contrib import admin
+from django.contrib.auth import views as auth
+from django.http import HttpResponse
 from django.urls import path, include
 from pos import views as v
 from pos.reports import reports
 from pos import staff
-from pos.security import ChangePassword
+from pos.security import ChangePassword, forgot
 urlpatterns = [
-    path("admin/", admin.site.urls),
     path("accounts/password_change/", ChangePassword.as_view(), name="password_change"),
-    path("accounts/", include("django.contrib.auth.urls")),
+    path("accounts/login/", auth.LoginView.as_view(), name="login"),
+    path("accounts/logout/", auth.LogoutView.as_view(), name="logout"),
+    path("accounts/password_reset/", forgot, name="password_reset"),
+    path("accounts/ping/", lambda request: HttpResponse(status=204), name="ping"),
     path("", v.dashboard, name="dashboard"),
     path("products/", v.products, name="products"),
     path("products/new/", v.product_form, name="product_add"),

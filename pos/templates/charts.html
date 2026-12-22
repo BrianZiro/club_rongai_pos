@@ -1,0 +1,28 @@
+{{ charts|json_script:"charts" }}
+<style>.cbox{position:relative;height:260px}</style>
+<div class="row g-3 mb-3">
+<div class="col-12 col-xl-8"><div class="card p-3"><h2 class="h6">Sales and transactions per day</h2><div class="cbox"><canvas id="c_daily"></canvas></div></div></div>
+<div class="col-12 col-md-6 col-xl-4"><div class="card p-3"><h2 class="h6">How customers paid</h2><div class="cbox"><canvas id="c_methods"></canvas></div></div></div>
+<div class="col-12 col-md-6 col-xl-4"><div class="card p-3"><h2 class="h6">Best-selling bottles</h2><div class="cbox"><canvas id="c_products"></canvas></div></div></div>
+<div class="col-12 col-md-6 col-xl-4"><div class="card p-3"><h2 class="h6">Sales by staff</h2><div class="cbox"><canvas id="c_staff"></canvas></div></div></div>
+<div class="col-12 col-md-6 col-xl-4"><div class="card p-3"><h2 class="h6">Sales by category</h2><div class="cbox"><canvas id="c_categories"></canvas></div></div></div>
+<div class="col-12 col-md-6 col-xl-4"><div class="card p-3"><h2 class="h6">Busiest hours</h2><div class="cbox"><canvas id="c_hours"></canvas></div></div></div>
+<div class="col-12 col-md-6 col-xl-4"><div class="card p-3"><h2 class="h6">Sales by weekday</h2><div class="cbox"><canvas id="c_weekdays"></canvas></div></div></div>
+{% if charts.stock %}<div class="col-12 col-md-6 col-xl-4"><div class="card p-3"><h2 class="h6">Stock by category ({{ charts.stock.unit }})</h2><div class="cbox"><canvas id="c_stock"></canvas></div></div></div>{% endif %}
+</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>if(window.Chart){const D=JSON.parse(document.getElementById("charts").textContent),P=["#245C43","#3d9970","#7fb59a","#111111","#6B7280","#c9a227","#9ca3af","#b45309"];
+Chart.defaults.color=getComputedStyle(document.body).color;Chart.defaults.font.family="Inter,sans-serif";Chart.defaults.maintainAspectRatio=false;
+const kes=v=>"KES "+Number(v).toLocaleString(),tip={callbacks:{label:c=>(c.dataset.label?c.dataset.label+": ":"")+(c.dataset.money===false?c.formattedValue:kes(c.raw))}};
+const make=(id,type,d,sets,o={})=>{const e=document.getElementById(id);if(e&&d&&d.labels.length)new Chart(e,{type,data:{labels:d.labels,datasets:sets},options:{plugins:{tooltip:tip},...o}})};
+const dd=D.daily,line=[{type:"line",label:"Sales",data:dd.sales,borderColor:P[0],backgroundColor:"#245C4333",fill:true,tension:.3,yAxisID:"y"}];
+if(dd.profit)line.push({type:"line",label:"Gross profit",data:dd.profit,borderColor:P[5],tension:.3,yAxisID:"y"});
+line.push({type:"bar",label:"Transactions",data:dd.count,backgroundColor:P[2],yAxisID:"y1",money:false});
+make("c_daily","bar",dd,line,{interaction:{mode:"index",intersect:false},scales:{y:{beginAtZero:true},y1:{position:"right",beginAtZero:true,grid:{drawOnChartArea:false},ticks:{precision:0}}}});
+make("c_methods","doughnut",D.methods,[{data:D.methods.values,backgroundColor:P}]);
+make("c_products","bar",D.products,[{label:"Bottles",data:D.products.values,backgroundColor:P[0],money:false}],{indexAxis:"y"});
+make("c_staff","bar",D.staff,[{label:"Sales",data:D.staff.values,backgroundColor:P[1]}]);
+make("c_categories","pie",D.categories,[{data:D.categories.values,backgroundColor:P}]);
+make("c_hours","radar",D.hours,[{label:"Sales",data:D.hours.values,borderColor:P[0],backgroundColor:"#245C4344"}]);
+make("c_weekdays","bar",D.weekdays,[{label:"Sales",data:D.weekdays.values,backgroundColor:P[0]}]);
+if(D.stock)make("c_stock","polarArea",D.stock,[{data:D.stock.values,backgroundColor:P.map(c=>c+"cc"),money:D.stock.unit==="KES"}]);}</script>

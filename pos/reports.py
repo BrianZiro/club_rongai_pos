@@ -7,6 +7,7 @@ from django.http import HttpResponse
 from django.shortcuts import render
 from django.utils import timezone
 from openpyxl import Workbook
+from . import analytics
 from .models import Product, SaleItem, User
 from .views import visible_sales
 
@@ -66,6 +67,9 @@ def reports(request):
            "cashiers": User.objects.all(), "all_products": Product.objects.all(),
            "categories": Product.objects.exclude(category="").values_list("category", flat=True).distinct().order_by("category"),
            "query": g.urlencode()}
+    ctx["charts"] = analytics.build(items, start, end, profit)
+    if request.user.has_perm("pos.view_product"):
+        ctx["charts"]["stock"] = analytics.stock(profit)
     if profit:
         ctx["value"] = Product.objects.aggregate(t=Sum(F("quantity") * F("buying_price")))["t"] or 0
     return render(request, "reports.html", ctx)

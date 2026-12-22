@@ -19,16 +19,16 @@ main form p input:not([type=checkbox]),main form p select,main form p textarea{d
 <a class="nav-link" href="{% url 'payments' %}"><i data-lucide="wallet"></i><span>Sales and payments</span></a>
 <a class="nav-link" href="{% url 'shifts' %}"><i data-lucide="clock"></i><span>Shifts</span></a>
 {% if perms.pos.view_reports %}<a class="nav-link" href="{% url 'reports' %}"><i data-lucide="bar-chart-3"></i><span>Reports</span></a>{% endif %}
-<a class="nav-link" href="{% url 'password_change' %}"><i data-lucide="key"></i><span>Password</span></a>
+<a class="nav-link" href="{% url 'password_change' %}"><i data-lucide="settings"></i><span>Settings</span></a>
 {% if perms.pos.manage_employees %}<a class="nav-link" href="{% url 'employees' %}"><i data-lucide="users"></i><span>Employees</span></a>{% endif %}
 {% if perms.pos.manage_roles %}<a class="nav-link" href="{% url 'roles' %}"><i data-lucide="shield"></i><span>Roles</span></a>{% endif %}
 {% if perms.pos.view_audit_logs %}<a class="nav-link" href="{% url 'audit' %}"><i data-lucide="scroll-text"></i><span>Audit log</span></a>{% endif %}
-{% if user.is_superuser %}<a class="nav-link" href="{% url 'admin:index' %}"><i data-lucide="settings"></i><span>Django admin</span></a>{% endif %}
-<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="nav-link btn"><i data-lucide="log-out"></i><span>Log out</span></button></form></nav></aside>{% endif %}
+<form method="post" id="logout" action="{% url 'logout' %}">{% csrf_token %}<button class="nav-link btn"><i data-lucide="log-out"></i><span>Log out</span></button></form></nav></aside>{% endif %}
 <div class="flex-grow-1" style="min-width:0"><header class="d-flex gap-2 p-2 align-items-center">{% if user.is_authenticated %}
 <button class="btn d-lg-none" data-bs-toggle="offcanvas" data-bs-target="#menu" aria-label="Menu"><i data-lucide="menu"></i></button>
 <button class="btn d-none d-lg-block" onclick="document.body.classList.toggle('mini')" aria-label="Collapse sidebar"><i data-lucide="panel-left"></i></button>
-<span class="ms-auto">{{ user.get_full_name|default:user.username }}</span>{% endif %}
+<span class="ms-auto text-truncate">{{ user.get_full_name|default:user.username }}</span>
+<button class="btn btn-sm btn-outline-secondary d-flex gap-1 align-items-center" form="logout" aria-label="Log out"><i data-lucide="log-out"></i><span class="d-none d-sm-inline">Log out</span></button>{% endif %}
 <button class="btn {% if not user.is_authenticated %}ms-auto{% endif %}" aria-label="Toggle theme" onclick="let d=document.documentElement.dataset;localStorage.theme=d.bsTheme=d.bsTheme=='dark'?'light':'dark'"><i data-lucide="sun-moon"></i></button></header>
 <main class="container-fluid p-3">{% for m in messages %}<div class="alert alert-{% if m.tags == 'error' %}danger{% else %}success{% endif %}">{{ m }}</div>{% endfor %}{% block content %}{% endblock %}</main></div></div>
 <div id="install" class="card p-3 position-fixed end-0 bottom-0 m-3" style="max-width:18rem" hidden><div class="d-flex gap-2"><img src="{% static 'icons/192.png' %}" width="40" height="40" alt=""><div><strong>Club Rongai POS</strong><br><small id="how">Install the till on this device.</small></div></div>
@@ -40,4 +40,7 @@ const box=document.getElementById("install"),yes=document.getElementById("yes");
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();ask=e;if(!localStorage.noInstall)box.hidden=false});
 if(/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone&&!localStorage.noInstall){box.hidden=false;yes.hidden=true;document.getElementById("how").textContent="In Safari, tap Share, then Add to Home Screen."}
 yes.onclick=()=>{ask.prompt();box.hidden=true};document.getElementById("no").onclick=()=>{localStorage.noInstall=1;box.hidden=true};</script>
+{% if user.is_authenticated %}<script>(()=>{let last=Date.now(),sent=0;
+["mousemove","keydown","touchstart","click","scroll"].forEach(e=>addEventListener(e,()=>last=Date.now(),{passive:true}));
+setInterval(()=>{const n=Date.now();if(n-last>18e5)document.getElementById("logout").submit();else if(n-last<3e5&&n-sent>3e5){sent=n;fetch("/accounts/ping/")}},15000)})()</script>{% endif %}
 {% block script %}{% endblock %}</body></html>

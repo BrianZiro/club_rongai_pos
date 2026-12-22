@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block content %}<div class="mx-auto card p-4" style="max-width:26rem"><h1 class="h4">Forgot your password?</h1>
+<p class="text-secondary">Enter the email on your account. If we find it, we send a temporary password. You choose a new one right after you sign in.</p>
+<form method="post">{% csrf_token %}<label class="form-label w-100">Email<input class="form-control" type="email" name="email" required autofocus></label>
+<button class="btn btn-primary w-100 mt-2">Send temporary password</button></form><a class="d-block mt-3" href="{% url 'login' %}">Back to sign in</a></div>{% endblock %}
