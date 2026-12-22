@@ -12,7 +12,7 @@
 main form p input:not([type=checkbox]),main form p select,main form p textarea{display:block;width:100%;min-height:42px;padding:.4rem .7rem;border:1px solid var(--bs-border-color);border-radius:.375rem;background:var(--bs-body-bg);color:var(--bs-body-color)}
 @media print{.side,header,.btn,#install,form{display:none!important}}</style></head><body>
 <div class="d-lg-flex">{% if user.is_authenticated %}<aside class="side offcanvas-lg offcanvas-start p-2" id="menu" tabindex="-1" aria-label="Main navigation">
-<div class="d-flex align-items-center"><strong class="px-3 py-2 me-auto"><span>Club Rongai</span></strong><button class="btn d-lg-none" type="button" data-bs-dismiss="offcanvas" aria-label="Close menu"><i data-lucide="x"></i></button></div><nav class="nav flex-column w-100">
+<div class="d-flex align-items-center"><strong class="px-3 py-2 me-auto"><span>Club Rongai</span></strong><button class="btn d-lg-none" type="button" id="closeMenu" aria-label="Close menu"><i data-lucide="x"></i></button></div><nav class="nav flex-column w-100">
 <a class="nav-link" href="{% url 'dashboard' %}"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></a>
 {% if perms.pos.add_sale %}<a class="nav-link" href="{% url 'sell' %}"><i data-lucide="shopping-cart"></i><span>POS</span></a>{% endif %}
 {% if perms.pos.view_product %}<a class="nav-link" href="{% url 'products' %}"><i data-lucide="wine"></i><span>Products</span></a>{% endif %}
@@ -38,7 +38,7 @@ main form p input:not([type=checkbox]),main form p select,main form p textarea{d
 <div class="d-flex gap-2 mt-2"><button class="btn btn-primary btn-sm" id="yes">Install</button><button class="btn btn-sm" id="no">Not now</button></div></div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.383.0/dist/umd/lucide.min.js"></script>
-<script>window.lucide&&lucide.createIcons();if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js");
+<script>window.lucide&&lucide.createIcons();const closeMenu=document.getElementById("closeMenu"),menu=document.getElementById("menu");if(closeMenu&&menu)closeMenu.addEventListener("click",()=>bootstrap.Offcanvas.getOrCreateInstance(menu).hide());if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js");
 const box=document.getElementById("install"),yes=document.getElementById("yes");let ask;
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();ask=e;if(!localStorage.noInstall)box.hidden=false});
 if(/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone&&!localStorage.noInstall){box.hidden=false;yes.hidden=true;document.getElementById("how").textContent="In Safari, tap Share, then Add to Home Screen."}
