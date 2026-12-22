@@ -1,5 +1,6 @@
 from django import forms
-from .models import Product
+import re
+from .models import PaymentChannel, Product
 
 class ProductForm(forms.ModelForm):
     opening_stock = forms.IntegerField(min_value=0, label="Quantity in stock")
@@ -10,6 +11,8 @@ class ProductForm(forms.ModelForm):
 
     def __init__(self, *args, can_price=True, **kwargs):
         super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs.setdefault("class", "form-check-input" if isinstance(field.widget, forms.CheckboxInput) else "form-control")
         if self.instance.pk:
             del self.fields["opening_stock"]
             if not can_price:
@@ -27,3 +30,15 @@ class StockForm(forms.Form):
                                                     ("deduction", "Deduction"), ("adjustment", "Adjustment (+ or -)")])
     change = forms.IntegerField(label="Bottles")
     reason = forms.CharField(max_length=200)
+
+class PaymentChannelForm(forms.ModelForm):
+    class Meta:
+        model = PaymentChannel
+        fields = ["name", "kind", "destination", "active", "description", "integration"]
+        widgets = {"description": forms.Textarea(attrs={"rows": 2})}
+
+    def clean_integration(self):
+        value = self.cleaned_data["integration"].strip().lower()
+        if not re.fullmatch(r"[a-z][a-z0-9_]{0,39}", value):
+            raise forms.ValidationError("Use a simple profile key such as default or rongai_till.")
+        return value

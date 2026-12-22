@@ -6,7 +6,6 @@ from django.db.models.functions import TruncDate
 from django.http import HttpResponse
 from django.shortcuts import render
 from django.utils import timezone
-from openpyxl import Workbook
 from . import analytics
 from .models import Product, SaleItem, User
 from .views import visible_sales
@@ -30,7 +29,7 @@ def reports(request):
     items = SaleItem.objects.filter(sale__in=visible_sales(request.user).filter(status="paid", created__date__range=(start, end)))
     if g.get("cashier", "").isdigit():
         items = items.filter(sale__cashier_id=g["cashier"])
-    if g.get("method") in ("cash", "mpesa"):
+    if g.get("method") in ("cash", "mpesa", "bank"):
         items = items.filter(sale__method=g["method"])
     if g.get("product", "").isdigit():
         items = items.filter(product_id=g["product"])
@@ -53,6 +52,7 @@ def reports(request):
         if g["export"] == "csv":
             csv.writer(response).writerows(rows)
         else:
+            from openpyxl import Workbook
             book = Workbook()
             for row in rows:
                 book.active.append(row)

@@ -17,9 +17,11 @@ main form p input:not([type=checkbox]),main form p select,main form p textarea{d
 {% if perms.pos.view_product %}<a class="nav-link" href="{% url 'products' %}"><i data-lucide="wine"></i><span>Products</span></a>{% endif %}
 {% if perms.pos.view_product %}<a class="nav-link" href="{% url 'movements' %}"><i data-lucide="boxes"></i><span>Inventory</span></a>{% endif %}
 <a class="nav-link" href="{% url 'payments' %}"><i data-lucide="wallet"></i><span>Sales and payments</span></a>
+{% if perms.pos.manage_channels %}<a class="nav-link" href="{% url 'channels' %}"><i data-lucide="landmark"></i><span>Payment channels</span></a>{% endif %}
 <a class="nav-link" href="{% url 'shifts' %}"><i data-lucide="clock"></i><span>Shifts</span></a>
 {% if perms.pos.view_reports %}<a class="nav-link" href="{% url 'reports' %}"><i data-lucide="bar-chart-3"></i><span>Reports</span></a>{% endif %}
-<a class="nav-link" href="{% url 'password_change' %}"><i data-lucide="settings"></i><span>Settings</span></a>
+{% if perms.pos.manage_settings %}<a class="nav-link" href="{% url 'settings' %}"><i data-lucide="settings"></i><span>Settings</span></a>{% endif %}
+<a class="nav-link" href="{% url 'password_change' %}"><i data-lucide="key-round"></i><span>Change password</span></a>
 {% if perms.pos.manage_employees %}<a class="nav-link" href="{% url 'employees' %}"><i data-lucide="users"></i><span>Employees</span></a>{% endif %}
 {% if perms.pos.manage_roles %}<a class="nav-link" href="{% url 'roles' %}"><i data-lucide="shield"></i><span>Roles</span></a>{% endif %}
 {% if perms.pos.view_audit_logs %}<a class="nav-link" href="{% url 'audit' %}"><i data-lucide="scroll-text"></i><span>Audit log</span></a>{% endif %}

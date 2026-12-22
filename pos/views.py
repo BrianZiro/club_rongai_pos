@@ -14,8 +14,8 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 from django.http import HttpResponse, JsonResponse
 from . import analytics, mpesa
-from .forms import ProductForm, StockForm
-from .models import CashShift, Product, Payment, PaymentChannel, Sale, SaleItem, StockMovement, User
+from .forms import PaymentChannelForm, ProductForm, StockForm
+from .models import CashShift, Product, Payment, PaymentChannel, Sale, SaleItem, StockMovement, StoreSettings, User
 from .services import audit, create_sale, move_stock, record_result, resolve_channel, settle
 
 def visible_sales(user):
@@ -53,6 +53,18 @@ def dashboard(request):
 def products(request):
     q = request.GET.get("q", "")
     return render(request, "products.html", {"products": Product.objects.filter(Q(name__icontains=q) | Q(sku__icontains=q) | Q(barcode__icontains=q) | Q(brand__icontains=q)), "q": q})
+
+@login_required
+@permission_required("pos.manage_channels", raise_exception=True)
+def channels(request, pk=None):
+    channel = get_object_or_404(PaymentChannel, pk=pk) if pk else None
+    form = PaymentChannelForm(request.POST or None, instance=channel)
+    if form.is_valid():
+        item = form.save()
+        audit(request.user, "payment_channel", f"{item.name} {'updated' if channel else 'created'}; active={item.active}")
+        messages.success(request, "Payment channel saved.")
+        return redirect("channels")
+    return render(request, "channels.html", {"form": form, "rows": PaymentChannel.objects.all(), "editing": channel})
 
 @login_required
 def product_form(request, pk=None):
@@ -121,7 +133,20 @@ def sell(request):
 
 @login_required
 def receipt(request, pk):
-    return render(request, "receipt.html", {"sale": get_object_or_404(visible_sales(request.user), pk=pk)})
+    return render(request, "receipt.html", {"sale": get_object_or_404(visible_sales(request.user), pk=pk),
+                                             "store": StoreSettings.objects.first() or StoreSettings()})
+
+@login_required
+@permission_required("pos.manage_settings", raise_exception=True)
+def settings_page(request):
+    store = StoreSettings.objects.first() or StoreSettings.objects.create()
+    if request.method == "POST":
+        store.served_by = request.POST.get("served_by", "").strip()[:80] or "Club Rongai"
+        store.save()
+        audit(request.user, "settings", f"Receipt served-by label set to {store.served_by}")
+        messages.success(request, "Settings saved.")
+        return redirect("settings")
+    return render(request, "settings.html", {"store": store})
 
 def channel_context(user):
     own = user.channel if user.channel_id and user.channel.active else None
@@ -131,6 +156,7 @@ def channel_context(user):
 def start_push(request, sale, channel):
     pay = Payment.objects.create(sale=sale, user=request.user, channel=channel, channel_name=channel.name, kind=channel.kind,
                                  destination=channel.destination, phone=sale.phone, amount=sale.total)
+    audit(request.user, "payment_initiated", f"{sale.number}: {channel.name} ({channel.kind}) {channel.destination}, KES {sale.total}")
     if channel.kind == "bank":
         Payment.objects.filter(pk=pay.pk).update(status="pending")
         return

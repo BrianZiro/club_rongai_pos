@@ -10,10 +10,57 @@ class User(AbstractUser):
     employee_number = models.CharField(max_length=20, blank=True)
     job_title = models.CharField(max_length=60, blank=True)
     must_change = models.BooleanField(default=False)
+    channel = models.ForeignKey("PaymentChannel", null=True, blank=True, on_delete=models.SET_NULL, related_name="employees")
 
     class Meta(AbstractUser.Meta):
         permissions = [("manage_employees", "Can manage employees"), ("manage_roles", "Can manage roles"),
-                       ("view_audit_logs", "Can view audit logs")]
+                       ("view_audit_logs", "Can view audit logs"),
+                       ("manage_settings", "Can manage store settings")]
+
+class PaymentChannel(models.Model):
+    KINDS = [("till", "Till"), ("paybill", "PayBill"), ("bank", "Bank")]
+    name = models.CharField(max_length=100, unique=True)
+    kind = models.CharField(max_length=10, choices=KINDS)
+    destination = models.CharField(max_length=40)
+    active = models.BooleanField(default=True)
+    description = models.CharField(max_length=200, blank=True)
+    # Server-side integration profile key; credentials remain in environment variables.
+    integration = models.CharField(max_length=40, default="default")
+
+    class Meta:
+        permissions = [("manage_channels", "Can manage payment channels")]
+        ordering = ["name"]
+
+    def __str__(self):
+        return f"{self.name} ({self.get_kind_display()})"
+
+class Payment(models.Model):
+    STATUSES = [(x, x.title()) for x in ("initiated", "pending", "successful", "failed", "cancelled", "unknown")]
+    sale = models.ForeignKey("Sale", on_delete=models.PROTECT, related_name="payments")
+    user = models.ForeignKey("User", on_delete=models.PROTECT)
+    channel = models.ForeignKey(PaymentChannel, null=True, on_delete=models.PROTECT)
+    channel_name = models.CharField(max_length=100)
+    kind = models.CharField(max_length=10)
+    destination = models.CharField(max_length=40)
+    phone = models.CharField(max_length=12, blank=True)
+    amount = models.DecimalField(**money)
+    checkout_id = models.CharField(max_length=80, null=True, blank=True, unique=True)
+    merchant_id = models.CharField(max_length=80, blank=True)
+    receipt = models.CharField(max_length=30, null=True, blank=True, unique=True)
+    status = models.CharField(max_length=10, choices=STATUSES, default="initiated")
+    reason = models.CharField(max_length=200, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+    callback_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-pk"]
+
+class StoreSettings(models.Model):
+    served_by = models.CharField(max_length=80, default="Club Rongai")
+    updated = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return "Store receipt settings"
 
 class Product(models.Model):
     name = models.CharField(max_length=150)
@@ -28,6 +75,29 @@ class Product(models.Model):
     quantity = models.PositiveIntegerField(default=0)
     reorder_level = models.PositiveIntegerField(default=5)
     active = models.BooleanField(default=True)
+
+    def save(self, *args, **kwargs):
+        if not self.sku:
+            if not self.pk:
+                # Allocate the primary key first, then persist the generated SKU.
+                super().save(*args, **kwargs)
+                base = f"CR-{self.pk:06d}"
+                self.sku = base
+                suffix = 1
+                while Product.objects.filter(sku=self.sku).exclude(pk=self.pk).exists():
+                    self.sku = f"{base}-{suffix}"
+                    suffix += 1
+                Product.objects.filter(pk=self.pk).update(sku=self.sku)
+                return
+            base = f"CR-{self.pk:06d}"
+            self.sku = base
+            suffix = 1
+            while Product.objects.filter(sku=self.sku).exclude(pk=self.pk).exists():
+                self.sku = f"{base}-{suffix}"
+                suffix += 1
+            if kwargs.get("update_fields"):
+                kwargs["update_fields"] = ["sku"]
+        return super().save(*args, **kwargs)
 
     class Meta:
         ordering = ["name"]
@@ -62,6 +132,10 @@ class CashShift(models.Model):
     @property
     def mpesa(self):
         return self.total("mpesa")
+
+    @property
+    def bank(self):
+        return self.total("bank")
 
     @property
     def expected(self):

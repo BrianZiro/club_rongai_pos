@@ -6,14 +6,14 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
-from .models import AuditLog, User
+from .models import AuditLog, PaymentChannel, User
 from .services import audit
 
 def grantable(actor):
     """Nobody can hand out a permission they do not hold."""
     qs = Permission.objects.filter(content_type__app_label="pos", codename__in=[
         "view_product", "add_product", "change_product", "change_product_price", "manage_inventory", "view_profit",
-        "add_sale", "view_all_sales", "view_reports", "manage_payments", "manage_employees", "manage_roles", "view_audit_logs"])
+        "add_sale", "view_all_sales", "view_reports", "manage_payments", "manage_channels", "manage_settings", "manage_employees", "manage_roles", "view_audit_logs"])
     return qs if actor.is_superuser else qs.filter(codename__in=[p[4:] for p in actor.get_all_permissions() if p.startswith("pos.")])
 
 def within(actor, perms):
@@ -28,13 +28,15 @@ class EmployeeForm(forms.ModelForm):
     class Meta:
         model = User
         fields = ["first_name", "last_name", "username", "email", "phone", "employee_number", "job_title",
-                  "is_active", "groups", "user_permissions"]
+                  "is_active", "channel", "groups", "user_permissions"]
         widgets = {"groups": forms.CheckboxSelectMultiple, "user_permissions": forms.CheckboxSelectMultiple}
         labels = {"groups": "Roles", "user_permissions": "Extra permissions"}
 
     def __init__(self, *args, actor, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["user_permissions"].queryset = grantable(actor)
+        self.fields["channel"].queryset = PaymentChannel.objects.filter(active=True)
+        self.fields["channel"].required = False
         allowed = [g.pk for g in Group.objects.all() if within(actor, codes(g.permissions.all()))]
         self.fields["groups"].queryset = Group.objects.filter(pk__in=allowed)
         self.fields["password"].required = not self.instance.pk
@@ -44,6 +46,16 @@ class EmployeeForm(forms.ModelForm):
         if value:
             validate_password(value, self.instance)
         return value
+
+    def clean(self):
+        data = super().clean()
+        roles = data.get("groups")
+        channel = data.get("channel")
+        cashier_role = roles and any(g.name.lower() == "cashier" for g in roles)
+        cashier_title = (data.get("job_title") or "").strip().lower() == "cashier"
+        if (cashier_role or cashier_title) and not channel:
+            self.add_error("channel", "Assign an active payment channel to each cashier.")
+        return data
 
 class RoleForm(forms.ModelForm):
     class Meta:
@@ -75,6 +87,8 @@ def employee_form(request, pk=None):
                 user.must_change = True
             user.save()
             form.save_m2m()
+            if user.channel_id:
+                audit(request.user, "channel_assignment", f"{user.username}: {user.channel}")
             roles = ", ".join(g.name for g in user.groups.all())
             extra = ", ".join(p.codename for p in user.user_permissions.all())
             audit(request.user, "employee", f"{user.username} {'updated' if pk else 'created'}: {', '.join(form.changed_data)}. Roles: {roles}. Extra: {extra}")

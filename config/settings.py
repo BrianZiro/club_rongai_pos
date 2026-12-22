@@ -60,7 +60,6 @@ CSRF_TRUSTED_ORIGINS = get_csv_env(
 # ============================================================
 
 INSTALLED_APPS = [
-    "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
@@ -82,6 +81,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "pos.security.InactiveLogout",
     "django.contrib.messages.middleware.MessageMiddleware",
 
     # Enforces password-change requirements.
@@ -174,6 +174,7 @@ LOGIN_URL = "/accounts/login/"
 LOGIN_REDIRECT_URL = "/"
 
 LOGOUT_REDIRECT_URL = "/accounts/login/"
+SESSION_COOKIE_AGE = 1800
 
 
 # ============================================================

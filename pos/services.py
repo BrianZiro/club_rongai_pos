@@ -1,6 +1,48 @@
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from .models import AuditLog, CashShift, Product, Sale, SaleItem, StockMovement
+from django.utils import timezone
+from .models import AuditLog, CashShift, Payment, PaymentChannel, Product, Sale, SaleItem, StockMovement
+
+def resolve_channel(user, submitted=None):
+    """Resolve destinations server-side; cashiers cannot choose arbitrary channels."""
+    own = getattr(user, "channel", None)
+    if own and own.active:
+        return own
+    if user.is_superuser or user.has_perm("pos.manage_channels"):
+        try:
+            channel = PaymentChannel.objects.get(pk=int(submitted), active=True)
+        except (TypeError, ValueError, PaymentChannel.DoesNotExist):
+            raise ValidationError("Select an active payment channel.")
+        return channel
+    raise ValidationError("No active M-Pesa channel is assigned to your account. Ask a manager.")
+
+@transaction.atomic
+def record_result(sale_id, payment_id, status, receipt=None, reason="", checkout=None):
+    pay = Payment.objects.select_for_update().get(pk=payment_id, sale_id=sale_id)
+    sale = Sale.objects.select_for_update().get(pk=sale_id)
+    if checkout and pay.checkout_id and checkout != pay.checkout_id:
+        audit(None, "payment_check", f"{sale.number}: callback checkout mismatch")
+        return pay
+    if pay.status == "successful":
+        return pay
+    if status == "successful" and receipt and Payment.objects.filter(receipt=receipt).exclude(pk=pay.pk).exists():
+        audit(None, "payment_check", f"{sale.number}: duplicate receipt {receipt}")
+        return pay
+    pay.status, pay.reason = status, (reason or "")[:200]
+    if receipt:
+        pay.receipt = receipt
+    if checkout:
+        pay.checkout_id = checkout
+    pay.callback_at = timezone.now()
+    pay.save()
+    if status == "successful":
+        if sale.status == "pending":
+            sale.status, sale.mpesa_receipt = "paid", receipt
+            sale.save(update_fields=["status", "mpesa_receipt"])
+        audit(None, "payment", f"{sale.number} successful {receipt or ''}")
+    elif status in ("failed", "cancelled") and sale.status == "pending":
+        settle(sale_id, False, note=reason)
+    return pay
 
 @transaction.atomic
 def move_stock(product_id, change, reason, user, kind="adjustment"):
