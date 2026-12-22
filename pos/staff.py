@@ -96,7 +96,7 @@ def employee_form(request, pk=None):
             audit(request.user, "employee", f"{user.username} {'updated' if pk else 'created'}: {', '.join(form.changed_data)}. Roles: {roles}. Extra: {extra}")
         messages.success(request, "Employee saved.")
         return redirect("employees")
-    return render(request, "form.html", {"form": form, "title": "Edit employee" if pk else "Add employee", "submit_label": "Update employee" if pk else "Add employee"})
+    return render(request, "employee_form.html", {"form": form, "person": person})
 
 @login_required
 @permission_required("pos.manage_roles", raise_exception=True)
