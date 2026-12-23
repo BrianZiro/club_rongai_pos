@@ -38,6 +38,15 @@ class PaymentChannelForm(forms.ModelForm):
         fields = ["name", "kind", "provider", "destination", "account_number", "active", "description", "integration"]
         widgets = {"description": forms.Textarea(attrs={"rows": 2})}
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            if isinstance(field.widget, forms.CheckboxInput):
+                field.widget.attrs["class"] = "form-check-input"
+            else:
+                field.widget.attrs["class"] = "form-select" if isinstance(field.widget, forms.Select) else "form-control"
+                field.widget.attrs.setdefault("placeholder", field.label)
+
     def clean_integration(self):
         value = self.cleaned_data["integration"].strip().lower()
         if not re.fullmatch(r"[a-z][a-z0-9_]{0,39}", value):
