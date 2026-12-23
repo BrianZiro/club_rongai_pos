@@ -119,6 +119,10 @@ class Product(models.Model):
     def profit(self):
         return self.selling_price - self.buying_price
 
+    @property
+    def low_stock(self):
+        return self.quantity <= self.reorder_level
+
     def __str__(self):
         return f"{self.name} {self.bottle_size}"
 
