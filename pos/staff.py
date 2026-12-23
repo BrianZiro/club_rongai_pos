@@ -75,6 +75,8 @@ def employee_form(request, pk=None):
     if person and (person == request.user or not within(request.user, person.get_all_permissions())):
         raise PermissionDenied
     form = EmployeeForm(request.POST or None, instance=person, actor=request.user)
+    if not pk:
+        form.fields["email"].required = True
     if form.is_valid():
         with transaction.atomic():
             user = form.save(commit=False)
@@ -85,16 +87,13 @@ def employee_form(request, pk=None):
             user.save()
             form.save_m2m()
             if temporary:
-                if not user.email:
-                    form.add_error("email", "An email address is required to send login details.")
-                    raise PermissionDenied
-                send_mail("Your Club Rongai POS account", f"Hello {user.get_full_name() or user.username},\n\nYour account is ready. Username: {user.username}\nTemporary password: {temporary}\nSign in and change your password when prompted.", settings.DEFAULT_FROM_EMAIL, [user.email], fail_silently=False)
+                send_mail("Your Club Rongai POS account", f"Hello {user.get_full_name() or user.username},\n\nYour account is ready.\nUsername: {user.username}\nTemporary password: {temporary}\n\nSign in with these details. You will be asked to change the temporary password after login.", settings.DEFAULT_FROM_EMAIL, [user.email], fail_silently=False)
             if user.channel_id:
                 audit(request.user, "channel_assignment", f"{user.username}: {user.channel}")
             roles = ", ".join(g.name for g in user.groups.all())
             extra = ", ".join(p.codename for p in user.user_permissions.all())
             audit(request.user, "employee", f"{user.username} {'updated' if pk else 'created'}: {', '.join(form.changed_data)}. Roles: {roles}. Extra: {extra}")
-        messages.success(request, "Employee saved.")
+        messages.success(request, f"Employee updated successfully: {user.username}." if pk else f"Employee added. Username and temporary password were sent to {user.email}.")
         return redirect("employees")
     return render(request, "employee_form.html", {"form": form, "person": person})
 
