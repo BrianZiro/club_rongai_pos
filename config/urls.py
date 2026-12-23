@@ -15,6 +15,7 @@ urlpatterns = [
     path("products/", v.products, name="products"),
     path("products/new/", v.product_form, name="product_add"),
     path("products/<int:pk>/", v.product_form, name="product_edit"),
+    path("products/<int:pk>/delete/", v.product_delete, name="product_delete"),
     path("products/<int:pk>/stock/", v.stock, name="stock"),
     path("channels/", v.channels, name="channels"),
     path("channels/<int:pk>/", v.channels, name="channel_edit"),

@@ -84,7 +84,22 @@ def product_form(request, pk=None):
         audit(user, "product", f"{form.instance}: buy {form.instance.buying_price}, sell {form.instance.selling_price}, changed {', '.join(form.changed_data)}")
         messages.success(request, "Product saved.")
         return redirect("products")
-    return render(request, "form.html", {"form": form, "title": "Edit product" if pk else "Add product"})
+    return render(request, "form.html", {"form": form, "title": "Edit product" if pk else "Add new product",
+                                         "submit_label": "Update product" if pk else "Add product", "product_form": True})
+
+@login_required
+@require_POST
+@permission_required("pos.delete_product", raise_exception=True)
+def product_delete(request, pk):
+    product = get_object_or_404(Product, pk=pk)
+    if SaleItem.objects.filter(product=product).exists() or StockMovement.objects.filter(product=product).exists():
+        messages.error(request, "This product has transaction history. Deactivate it instead of deleting it.")
+    else:
+        name = product.name
+        product.delete()
+        audit(request.user, "product_delete", name)
+        messages.success(request, "Product deleted.")
+    return redirect("products")
 
 @login_required
 @permission_required("pos.manage_inventory", raise_exception=True)

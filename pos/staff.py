@@ -15,7 +15,7 @@ from .services import audit
 def grantable(actor):
     """Nobody can hand out a permission they do not hold."""
     qs = Permission.objects.filter(content_type__app_label="pos", codename__in=[
-        "view_product", "add_product", "change_product", "change_product_price", "manage_inventory", "view_profit",
+        "view_product", "add_product", "change_product", "delete_product", "change_product_price", "manage_inventory", "view_profit",
         "add_sale", "view_all_sales", "view_reports", "manage_payments", "manage_channels", "manage_settings", "manage_employees", "manage_roles", "view_audit_logs"])
     return qs if actor.is_superuser else qs.filter(codename__in=[p[4:] for p in actor.get_all_permissions() if p.startswith("pos.")])
 
