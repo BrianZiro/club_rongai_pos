@@ -8,6 +8,7 @@ from django.core.mail import send_mail
 import secrets, string
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from .models import AuditLog, PaymentChannel, User
 from .services import audit
@@ -137,6 +138,6 @@ def roles(request, pk=None):
 def audit_log(request):
     rows = AuditLog.objects.select_related("user").order_by("-pk")
     if request.GET.get("q"):
-        q = request.GET["q"]
-        rows = rows.filter(detail__icontains=q) | rows.filter(action__icontains=q) | rows.filter(user__username__iexact=q)
+        q = request.GET["q"].strip()
+        rows = rows.filter(Q(detail__icontains=q) | Q(action__icontains=q) | Q(user__username__icontains=q))
     return render(request, "audit.html", {"rows": rows[:300]})
