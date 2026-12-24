@@ -14,9 +14,7 @@ from .services import audit
 
 def grantable(actor):
     """Nobody can hand out a permission they do not hold."""
-    qs = Permission.objects.filter(content_type__app_label="pos", codename__in=[
-        "view_product", "add_product", "change_product", "delete_product", "change_product_price", "manage_inventory", "view_profit",
-        "add_sale", "view_all_sales", "view_reports", "manage_payments", "manage_channels", "manage_settings", "manage_employees", "manage_roles", "view_audit_logs"])
+    qs = Permission.objects.filter(content_type__app_label="pos").select_related("content_type").order_by("name")
     return qs if actor.is_superuser else qs.filter(codename__in=[p[4:] for p in actor.get_all_permissions() if p.startswith("pos.")])
 
 def within(actor, perms):
@@ -73,6 +71,8 @@ class RoleForm(forms.ModelForm):
     def __init__(self, *args, actor, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["permissions"].queryset = grantable(actor)
+        self.fields["permissions"].widget.attrs["class"] = "role-permission-input"
+        self.fields["permissions"].help_text = "Choose the POS actions members of this role can perform. You can grant only permissions you currently hold."
 
 @login_required
 @permission_required("pos.manage_employees", raise_exception=True)
