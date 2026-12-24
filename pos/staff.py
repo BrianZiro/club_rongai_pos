@@ -24,12 +24,13 @@ def codes(perms):
     return {f"pos.{p.codename}" if p.content_type.app_label == "pos" else str(p.pk) for p in perms}
 
 class EmployeeForm(forms.ModelForm):
+    groups = forms.ModelChoiceField(queryset=Group.objects.none(), required=False, label="Available role", empty_label="No role selected")
 
     class Meta:
         model = User
         fields = ["first_name", "last_name", "username", "email", "phone", "employee_number", "job_title",
                   "is_active", "channel", "groups", "user_permissions"]
-        widgets = {"groups": forms.CheckboxSelectMultiple, "user_permissions": forms.CheckboxSelectMultiple}
+        widgets = {"user_permissions": forms.CheckboxSelectMultiple}
         labels = {"groups": "Roles", "user_permissions": "Extra permissions"}
 
     def __init__(self, *args, actor, **kwargs):
@@ -51,12 +52,21 @@ class EmployeeForm(forms.ModelForm):
         allowed = [g.pk for g in Group.objects.all() if within(actor, codes(g.permissions.all()))]
         self.fields["groups"].queryset = Group.objects.filter(pk__in=allowed)
         self.fields["user_permissions"].help_text = "Select individual system actions. Role permissions are managed in Roles."
+        self.fields["is_active"].help_text = "Inactive accounts cannot sign in. Deactivate an account instead of deleting it."
+
+    def _save_m2m(self):
+        # The employee UI selects one role; Django's M2M save expects a collection.
+        self.cleaned_data["groups"] = [self.cleaned_data["groups"]] if self.cleaned_data.get("groups") else []
+        super()._save_m2m()
 
     def clean(self):
         data = super().clean()
         roles = data.get("groups")
         channel = data.get("channel")
-        cashier_role = roles and any(g.name.lower() == "cashier" for g in roles)
+        permissions = data.get("user_permissions")
+        if roles and permissions:
+            self.add_error("user_permissions", "Choose one available role or individual permissions, not both.")
+        cashier_role = roles and roles.name.lower() == "cashier"
         cashier_title = (data.get("job_title") or "").strip().lower() == "cashier"
         if (cashier_role or cashier_title) and not channel:
             self.add_error("channel", "Assign an active payment channel to each cashier.")
